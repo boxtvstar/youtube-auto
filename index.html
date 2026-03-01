@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Auto</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+.header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  padding: 24px 32px;
+  border-bottom: 1px solid #2a2a4a;
+  display: flex; align-items: center; gap: 16px;
+}
+.header h1 { font-size: 24px; font-weight: 700; color: #fff; }
+.header h1 span { color: #ff4444; }
+.header p { font-size: 13px; color: #8888aa; margin-top: 2px; }
+
+.container { max-width: 1000px; margin: 0 auto; padding: 32px 20px; display: flex; flex-direction: column; gap: 24px; }
+
+.card {
+  background: #12121e;
+  border: 1px solid #2a2a4a;
+  border-radius: 16px;
+  padding: 24px;
+}
+.card-title {
+  font-size: 14px; font-weight: 600; color: #8888cc;
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 16px;
+}
+
+textarea {
+  width: 100%; background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 10px; color: #e0e0e0; padding: 14px; font-size: 14px;
+  line-height: 1.6; resize: vertical; outline: none; font-family: inherit;
+}
+textarea:focus { border-color: #ff4444; }
+
+/* 스타일 선택 */
+.style-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 16px;
+}
+.style-header .card-title { margin-bottom: 0; }
+.style-mgr-btn {
+  font-size: 12px; color: #888; background: #1a1a2e;
+  border: 1px solid #2a2a4a; border-radius: 8px;
+  padding: 5px 12px; cursor: pointer; transition: all 0.2s;
+}
+.style-mgr-btn:hover { border-color: #ff4444; color: #ff8888; }
+.style-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+}
+.style-card {
+  background: #0d0d1a; border: 2px solid #2a2a4a;
+  border-radius: 12px; overflow: hidden;
+  cursor: pointer; text-align: center; transition: all 0.2s;
+}
+.style-card:hover { border-color: #ff4444; }
+.style-card.active { border-color: #ff4444; box-shadow: 0 0 12px #ff444444; }
+.style-card-thumb {
+  width: 100%; aspect-ratio: 16/9; background: #1a1a2e;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; overflow: hidden;
+}
+.style-card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.style-card-info { padding: 8px 10px; }
+.style-card .name { font-size: 13px; font-weight: 600; color: #fff; }
+.style-card .desc {
+  font-size: 10px; color: #555; margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 캐릭터 리스트 — 2열 그리드 */
+.char-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.char-card {
+  background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 10px; padding: 10px; position: relative;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.char-card-header {
+  display: flex; gap: 6px; align-items: center;
+}
+.char-name-input {
+  width: 80px; background: #12121e; border: 1px solid #2a2a4a;
+  border-radius: 6px; color: #ff8888; padding: 5px 8px;
+  font-size: 13px; font-weight: 600; outline: none;
+}
+.char-name-input:focus { border-color: #ff4444; }
+.char-desc-input {
+  flex: 1; min-width: 0; background: #12121e; border: 1px solid #2a2a4a;
+  border-radius: 6px; color: #e0e0e0; padding: 5px 8px;
+  font-size: 11px; outline: none;
+}
+.char-desc-input:focus { border-color: #ff4444; }
+.char-card-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.char-card-body { display: flex; gap: 8px; align-items: center; }
+.char-card-preview {
+  width: 80px; height: 100px; flex-shrink: 0;
+  background: #1a1a2e; border: 1px dashed #3a3a5a; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; font-size: 10px; color: #555;
+}
+.char-card-preview img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 6px;
+  cursor: pointer; transition: opacity 0.2s;
+}
+.char-card-preview img:hover { opacity: 0.85; }
+.char-card-btns {
+  display: flex; flex-direction: column; gap: 4px; flex: 1;
+}
+.char-add-btn {
+  width: 100%; padding: 10px; margin-top: 4px;
+  background: transparent; border: 1px dashed #3a3a5a;
+  border-radius: 10px; color: #666; font-size: 13px;
+  cursor: pointer; transition: all 0.2s;
+}
+.char-add-btn:hover { border-color: #ff4444; color: #ff8888; }
+
+/* 캐릭터 원본 보기 모달 */
+.char-modal-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.85); z-index: 2000;
+  align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.char-modal-overlay.open { display: flex; }
+.char-modal-overlay img {
+  max-width: 90vw; max-height: 90vh;
+  border-radius: 12px; border: 2px solid #ff4444;
+}
+
+/* 씬별 캐릭터 체크박스 (멀티) */
+.scene-char-checks {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a2a4a;
+}
+.scene-char-check {
+  display: flex; align-items: center; gap: 4px;
+}
+.scene-char-check input[type="checkbox"] {
+  width: 14px; height: 14px; accent-color: #ff4444; cursor: pointer;
+}
+.char-check-name { font-size: 12px; color: #ff8888; font-weight: 600; cursor: pointer; user-select: none; }
+
+/* 보이스 선택 */
+.voice-row { display: flex; gap: 10px; align-items: center; }
+.voice-row select {
+  flex: 1; background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 10px; color: #e0e0e0; padding: 10px 14px;
+  font-size: 14px; outline: none; cursor: pointer;
+}
+.voice-row select:focus { border-color: #ff4444; }
+
+/* 버튼 */
+.btn {
+  padding: 12px 24px; border-radius: 10px; border: none;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #ff4444, #cc2222);
+  color: #fff; width: 100%;
+}
+.btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-outline {
+  background: transparent; border: 1px solid #2a2a4a; color: #aaa;
+}
+.btn-outline:hover { border-color: #ff4444; color: #ff4444; }
+.btn-danger {
+  background: #2a0808; border: 1px solid #ff444466; color: #ff8888;
+  border-radius: 8px; padding: 5px 12px; font-size: 12px;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-danger:hover { background: #3a0a0a; border-color: #ff4444; }
+
+.btn-row { display: flex; gap: 10px; }
+
+/* 씬 카드 */
+.scene-list { display: flex; flex-direction: column; gap: 12px; }
+.scene-card {
+  background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 12px; padding: 16px; display: flex; gap: 14px;
+}
+.scene-num {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: #ff444422; color: #ff8888;
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.scene-label { font-size: 11px; color: #666; margin-bottom: 4px; }
+.scene-narration {
+  font-size: 13px; color: #ccc; line-height: 1.6;
+  resize: none; width: 100%;
+  background: transparent; border: none; outline: none; font-family: inherit;
+}
+.scene-prompt {
+  font-size: 11px; color: #555; margin-top: 8px;
+  padding-top: 8px; border-top: 1px solid #2a2a4a;
+}
+/* (scene char checks moved to .scene-char-checks) */
+
+/* 씬 프리뷰 — 좌우 레이아웃 */
+.scene-body { flex: 1; display: flex; gap: 14px; }
+.scene-left { flex: 1; min-width: 0; }
+.scene-right {
+  width: 240px; min-width: 240px;
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+.scene-img-preview {
+  width: 240px; height: 135px;
+  background: #1a1a2e; border: 1px dashed #3a3a5a; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; font-size: 11px; color: #555;
+}
+.scene-img-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.scene-audio-preview {
+  width: 100%; display: flex; align-items: center; min-height: 32px;
+  font-size: 11px; color: #555;
+}
+.scene-audio-preview audio { width: 100%; height: 32px; }
+.scene-btn-row {
+  display: flex; gap: 6px; width: 100%;
+}
+.scene-btn {
+  flex: 1; padding: 4px 6px; font-size: 11px; border-radius: 6px;
+  border: 1px solid #3a3a5a; background: #1a1a2e; color: #aaa;
+  cursor: pointer; transition: all 0.2s; text-align: center; white-space: nowrap;
+}
+.scene-btn:hover { border-color: #ff4444; color: #ff8888; background: #1f1f30; }
+.scene-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.scene-prompt-editable {
+  width: 100%; font-size: 11px; color: #999; background: #0d0d1a;
+  border: 1px solid #2a2a4a; border-radius: 6px; padding: 6px 8px;
+  margin-top: 8px; resize: vertical; font-family: inherit;
+  line-height: 1.4; min-height: 36px;
+}
+.scene-prompt-editable:focus { border-color: #ff4444; outline: none; color: #ccc; }
+
+/* 진행 */
+.progress-wrap { display: none; }
+.progress-bar-bg {
+  background: #1a1a2e; border-radius: 8px; height: 8px; overflow: hidden; margin: 12px 0;
+}
+.progress-bar {
+  height: 100%; background: linear-gradient(90deg, #ff4444, #ff8888);
+  border-radius: 8px; transition: width 0.4s ease; width: 0%;
+}
+.progress-step { font-size: 14px; color: #aaa; text-align: center; }
+
+/* 결과 */
+.result-wrap { display: none; text-align: center; }
+.result-wrap video {
+  width: 100%; max-width: 640px; max-height: 60vh; border-radius: 12px;
+  border: 2px solid #ff4444; margin-bottom: 16px;
+}
+.result-btns { display: flex; gap: 10px; justify-content: center; }
+
+/* 에러 */
+.error-box {
+  display: none; background: #2a0a0a; border: 1px solid #ff444466;
+  border-radius: 10px; padding: 14px; color: #ff8888; font-size: 13px;
+}
+
+.hint { font-size: 12px; color: #555; margin-top: 8px; }
+
+/* 토스트 알림 */
+.toast {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #22cc66; color: #fff; padding: 10px 24px; border-radius: 10px;
+  font-size: 14px; font-weight: 600; z-index: 3000;
+  opacity: 0; transition: all 0.3s ease; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 포맷 선택 */
+.format-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.format-card {
+  background: #0d0d1a; border: 2px solid #2a2a4a;
+  border-radius: 12px; padding: 20px 16px;
+  cursor: pointer; text-align: center; transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.format-card:hover { border-color: #ff4444; }
+.format-card.active { border-color: #ff4444; background: #1a0d0d; }
+.format-preview {
+  display: flex; align-items: center; justify-content: center;
+}
+.format-preview .rect {
+  background: linear-gradient(135deg, #333, #555);
+  border-radius: 3px;
+}
+.format-card .name { font-size: 14px; font-weight: 700; color: #fff; }
+.format-card .desc { font-size: 11px; color: #666; }
+
+/* ── 스타일 관리 모달 ─────────────────────────────────────── */
+.modal-overlay {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75); z-index: 1000;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #12121e; border: 1px solid #2a2a4a; border-radius: 16px;
+  width: 100%; max-width: 580px; max-height: 85vh;
+  overflow-y: auto; padding: 24px; position: relative;
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 20px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: #fff; }
+.modal-close {
+  background: none; border: none; color: #666;
+  font-size: 22px; cursor: pointer; line-height: 1; padding: 2px 6px;
+  border-radius: 6px; transition: all 0.2s;
+}
+.modal-close:hover { background: #2a2a4a; color: #ff4444; }
+
+/* 모달 내 스타일 아이템 */
+.style-item {
+  background: #0d0d1a; border: 1px solid #2a2a4a; border-radius: 10px;
+  padding: 12px 14px; margin-bottom: 8px; transition: border-color 0.2s;
+}
+.style-item.editing { border-color: #ff444488; }
+.style-item-header { display: flex; align-items: center; gap: 10px; }
+.style-item-emoji { font-size: 20px; flex-shrink: 0; }
+.style-item-name { font-size: 14px; font-weight: 600; color: #fff; flex: 1; }
+.style-item-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.style-item-prompt {
+  font-size: 11px; color: #444; margin-top: 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 스타일 관리 이미지 프리뷰 */
+.style-item-img-row {
+  display: flex; gap: 8px; align-items: center; margin-top: 8px;
+}
+.style-item-thumb {
+  width: 80px; height: 45px; border-radius: 6px; overflow: hidden;
+  background: #1a1a2e; border: 1px solid #2a2a4a;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #555; flex-shrink: 0;
+}
+.style-item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 인라인 수정 폼 */
+.style-edit-form {
+  display: none; flex-direction: column; gap: 8px;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid #2a2a4a;
+}
+.style-edit-form.open { display: flex; }
+.edit-row { display: flex; gap: 8px; }
+.style-edit-form input, .style-edit-form textarea {
+  background: #12121e; border: 1px solid #333;
+  border-radius: 8px; color: #e0e0e0; padding: 8px 10px;
+  font-size: 13px; outline: none; font-family: inherit;
+}
+.style-edit-form input:focus, .style-edit-form textarea:focus { border-color: #ff4444; }
+.style-edit-form textarea { resize: vertical; min-height: 72px; }
+.edit-btns { display: flex; gap: 8px; }
+
+/* 모달 구분선 + 추가 섹션 */
+.modal-divider { height: 1px; background: #2a2a4a; margin: 20px 0; }
+.modal-section-title {
+  font-size: 13px; font-weight: 600; color: #8888cc;
+  text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
+}
+.add-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.modal-input {
+  background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 8px; color: #e0e0e0; padding: 9px 12px;
+  font-size: 13px; outline: none; font-family: inherit;
+}
+.modal-input:focus { border-color: #ff4444; }
+.modal-textarea {
+  width: 100%; background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 8px; color: #e0e0e0; padding: 9px 12px;
+  font-size: 13px; outline: none; font-family: inherit;
+  resize: vertical; min-height: 72px; margin-bottom: 8px;
+}
+.modal-textarea:focus { border-color: #ff4444; }
+
+/* ── 대본 모드 탭 ───────────────────────────────────────────────────── */
+.script-tabs {
+  display: flex; gap: 0; margin-bottom: 16px;
+  border: 1px solid #2a2a4a; border-radius: 10px; overflow: hidden;
+}
+.script-tab {
+  flex: 1; padding: 10px 16px; text-align: center;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  background: #0d0d1a; color: #888; border: none;
+  transition: all 0.2s;
+}
+.script-tab:not(:last-child) { border-right: 1px solid #2a2a4a; }
+.script-tab:hover { color: #ccc; }
+.script-tab.active { background: #1a0d0d; color: #ff8888; }
+
+.script-auto-panel { display: none; }
+.script-auto-panel.active { display: block; }
+.script-direct-panel { display: none; }
+.script-direct-panel.active { display: block; }
+
+.auto-topic-input {
+  width: 100%; background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 10px; color: #e0e0e0; padding: 14px;
+  font-size: 14px; line-height: 1.6; resize: vertical;
+  outline: none; font-family: inherit; min-height: 80px;
+}
+.auto-topic-input:focus { border-color: #ff4444; }
+
+.auto-options {
+  display: flex; gap: 10px; align-items: center;
+  margin: 12px 0; flex-wrap: wrap;
+}
+.length-selector {
+  display: flex; gap: 0; border: 1px solid #2a2a4a;
+  border-radius: 8px; overflow: hidden;
+}
+.length-option {
+  padding: 8px 16px; font-size: 12px; font-weight: 600;
+  background: #0d0d1a; color: #888; border: none;
+  cursor: pointer; transition: all 0.2s;
+}
+.length-option:not(:last-child) { border-right: 1px solid #2a2a4a; }
+.length-option:hover { color: #ccc; }
+.length-option.active { background: #1a0d0d; color: #ff8888; }
+
+.script-preview-wrap { display: none; margin-top: 16px; }
+.script-preview-wrap.visible { display: block; }
+.script-preview-label {
+  font-size: 12px; color: #8888cc; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;
+}
+.script-preview-text {
+  width: 100%; background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 10px; padding: 14px; font-size: 14px;
+  color: #ccc; line-height: 1.8; max-height: 300px;
+  overflow-y: auto; resize: vertical; outline: none; font-family: inherit;
+}
+.script-preview-text:focus { border-color: #ff4444; }
+
+/* 대본 스타일 선택 */
+.script-style-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px;
+}
+.script-style-header .label { font-size: 12px; color: #666; }
+.script-style-grid {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.script-style-chip {
+  background: #0d0d1a; border: 1px solid #2a2a4a;
+  border-radius: 20px; padding: 6px 14px;
+  cursor: pointer; font-size: 12px; color: #aaa;
+  transition: all 0.2s; white-space: nowrap;
+}
+.script-style-chip:hover { border-color: #ff4444; color: #ff8888; }
+.script-style-chip.active { border-color: #ff4444; background: #1a0d0d; color: #ff8888; font-weight: 600; }
+.script-preview-btns {
+  display: flex; gap: 10px; margin-top: 12px;
+}
+
+.script-loading {
+  display: none; text-align: center; padding: 24px;
+  color: #888; font-size: 14px;
+}
+.script-loading.visible { display: block; }
+.script-loading .spinner {
+  display: inline-block; width: 20px; height: 20px;
+  border: 2px solid #333; border-top-color: #ff4444;
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+  margin-right: 8px; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>YouTube <span>Auto</span></h1>
+    <p>AI 기반 유튜브 영상 자동 생성 파이프라인</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 1. 대본 입력 -->
+  <div class="card">
+    <div class="card-title">① 대본 입력</div>
+
+    <div class="script-tabs">
+      <button class="script-tab active" data-mode="direct" onclick="switchScriptMode('direct')">✏️ 직접 입력</button>
+      <button class="script-tab" data-mode="auto" onclick="switchScriptMode('auto')">🤖 자동 작성</button>
+    </div>
+
+    <div class="script-direct-panel active" id="script-direct-panel">
+      <textarea id="script-input" rows="8" placeholder="영상으로 만들 대본을 입력하세요..."></textarea>
+      <button class="btn btn-primary" style="width:auto;padding:8px 20px;margin-top:10px" onclick="confirmDirectScript()">✅ 대본 확정</button>
+    </div>
+
+    <div class="script-auto-panel" id="script-auto-panel">
+      <textarea class="auto-topic-input" id="auto-topic" rows="3"
+        placeholder="주제나 키워드를 입력하세요...&#10;예: 2024년 최고의 여행지 TOP 5, 혼자 여행하기 좋은 곳 위주로"></textarea>
+
+      <div class="script-style-header" style="margin-top:12px">
+        <span class="label">대본 스타일:</span>
+        <button class="style-mgr-btn" onclick="openScriptStyleManager()">⚙ 대본 프롬프트 관리</button>
+      </div>
+      <div class="script-style-grid" id="script-style-grid"><!-- dynamic --></div>
+
+      <div class="auto-options">
+        <span style="font-size:12px;color:#666;margin-right:4px;">길이:</span>
+        <div class="length-selector">
+          <button class="length-option" data-length="micro" onclick="selectLength('micro')">초짧게 (30초~1분)</button>
+          <button class="length-option" data-length="short" onclick="selectLength('short')">짧게 (1~2분)</button>
+          <button class="length-option active" data-length="medium" onclick="selectLength('medium')">보통 (3~5분)</button>
+          <button class="length-option" data-length="long" onclick="selectLength('long')">길게 (7~10분)</button>
+        </div>
+        <button class="btn btn-primary" style="width:auto;padding:10px 20px;margin-left:auto" id="auto-generate-btn" onclick="generateScript()">
+          ✨ 대본 생성
+        </button>
+      </div>
+
+      <div class="script-loading" id="script-loading">
+        <span class="spinner"></span>대본을 생성하고 있습니다...
+      </div>
+
+      <div class="script-preview-wrap" id="script-preview-wrap">
+        <div class="script-preview-label">생성된 대본 (직접 수정 가능)</div>
+        <textarea class="script-preview-text" id="script-preview-text" rows="12"></textarea>
+        <div class="script-preview-btns">
+          <button class="btn btn-outline" onclick="regenerateScript()">🔄 재생성</button>
+          <button class="btn btn-primary" style="width:auto" onclick="confirmScript()">✅ 확정하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 스타일 선택 -->
+  <div class="card">
+    <div class="style-header">
+      <div class="card-title">② 영상 스타일</div>
+      <button class="style-mgr-btn" onclick="openStyleManager()">⚙ 스타일 관리</button>
+    </div>
+    <div class="style-grid" id="style-grid"><!-- dynamic --></div>
+  </div>
+
+  <!-- 3. 영상 포맷 -->
+  <div class="card">
+    <div class="card-title">③ 영상 포맷</div>
+    <div class="format-grid" id="format-grid">
+      <div class="format-card active" data-format="landscape">
+        <div class="format-preview">
+          <div class="rect" style="width:80px;height:45px;"></div>
+        </div>
+        <div class="name">16:9 롱폼</div>
+        <div class="desc">1920×1080 · 유튜브 일반 영상</div>
+      </div>
+      <div class="format-card" data-format="portrait">
+        <div class="format-preview">
+          <div class="rect" style="width:45px;height:80px;"></div>
+        </div>
+        <div class="name">9:16 숏츠</div>
+        <div class="desc">1080×1920 · YouTube Shorts / 릴스</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 캐릭터 설정 -->
+  <div class="card">
+    <div class="card-title">④ 캐릭터 설정 (선택)</div>
+    <div class="char-list" id="char-list"><!-- dynamic --></div>
+    <button class="char-add-btn" onclick="addCharacterSlot()">+ 캐릭터 추가</button>
+    <p class="hint" style="margin-top:10px">대본 확정 시 AI가 자동 추천합니다. 비워두면 씬마다 AI가 자동으로 결정합니다. &nbsp;|&nbsp; 적용 스타일: <span id="char-style-label" style="color:#ff8888;font-weight:600">웹툰</span></p>
+  </div>
+
+  <!-- 5. 음성 설정 -->
+  <div class="card">
+    <div class="card-title">⑤ 음성 설정</div>
+    <div class="voice-row">
+      <select id="voice-select">
+        <option value="m3gJBS8OofDJfycyA2Ip">태형 (남성)</option>
+        <option value="iWLjl1zCuqXRkW6494ve">지수 (여성)</option>
+      </select>
+    </div>
+    <p class="hint">속도 1.1배 고정 적용</p>
+  </div>
+
+  <!-- 6. 씬 미리보기 -->
+  <div class="card">
+    <div class="card-title">⑥ 씬 구성</div>
+    <button class="btn btn-outline" style="width:100%;margin-bottom:12px" onclick="splitScenes()">
+      🔍 씬 분석 &amp; 미리보기
+    </button>
+    <button class="btn btn-outline" id="generate-all-btn" style="width:100%;margin-bottom:12px;display:none;border-color:#4488ff;color:#88aaff" onclick="generateAllPreviews()">
+      🚀 전체 미리 생성 (이미지 + 나레이션)
+    </button>
+    <div class="scene-list" id="scene-list"></div>
+  </div>
+
+  <!-- 에러 -->
+  <div class="error-box" id="error-box"></div>
+
+  <!-- 7. 영상 생성 -->
+  <div class="card">
+    <div class="card-title">⑦ 영상 생성</div>
+    <button class="btn btn-primary" id="create-btn" onclick="createVideo()" disabled>
+      🎬 영상 생성 시작
+    </button>
+
+    <div class="progress-wrap" id="progress-wrap" style="margin-top:16px">
+      <div class="progress-step" id="progress-step">준비 중...</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 결과 -->
+  <div class="card">
+    <div class="card-title">⑧ 결과</div>
+    <div class="result-wrap" id="result-wrap">
+      <video id="result-video" controls></video>
+      <div class="result-btns">
+        <button class="btn btn-primary" style="width:auto" onclick="downloadVideo()">⬇️ MP4 다운로드</button>
+      </div>
+    </div>
+    <p id="result-empty" style="color:#555;font-size:13px">영상이 완성되면 여기에 표시됩니다.</p>
+  </div>
+
+</div>
+
+<!-- ── 스타일 관리 모달 ─────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="style-modal" onclick="if(event.target===this)closeStyleManager()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">⚙ 스타일 관리</div>
+      <button class="modal-close" onclick="closeStyleManager()">✕</button>
+    </div>
+
+    <!-- 스타일 목록 -->
+    <div id="style-manager-list"></div>
+
+    <div class="modal-divider"></div>
+
+    <!-- 새 스타일 추가 -->
+    <div class="modal-section-title">새 스타일 추가</div>
+    <div class="add-row">
+      <input type="text" id="new-style-emoji" class="modal-input" placeholder="이모지" style="width:64px;text-align:center">
+      <input type="text" id="new-style-name" class="modal-input" placeholder="스타일 이름" style="flex:1">
+    </div>
+    <textarea id="new-style-prompt" class="modal-textarea" placeholder="프롬프트 (영어 권장) — 예: vintage oil painting, warm tones, textured canvas, impressionist style"></textarea>
+    <div class="style-item-img-row" style="margin-bottom:8px">
+      <div class="style-item-thumb" id="new-style-thumb">없음</div>
+      <button class="scene-btn" id="new-style-gen-btn" onclick="generateNewStylePreview()">🎨 생성</button>
+      <button class="scene-btn" onclick="document.getElementById('new-style-file').click()">📎 첨부</button>
+      <input type="file" id="new-style-file" accept="image/*" style="display:none" onchange="attachNewStylePreview(this)">
+    </div>
+    <button class="btn btn-primary" style="width:auto;padding:9px 22px;font-size:13px" onclick="addStyle()">추가</button>
+  </div>
+</div>
+
+<!-- ── 캐릭터 원본 보기 모달 ────────────────────────────────────────────── -->
+<div class="char-modal-overlay" id="char-modal" onclick="closeCharModal()">
+  <img id="char-modal-img" src="" alt="캐릭터 원본">
+</div>
+
+<!-- ── 씬 이미지 원본 보기 모달 ───────────────────────────────────────────── -->
+<div class="char-modal-overlay" id="scene-img-modal" onclick="this.classList.remove('open')">
+  <img id="scene-img-modal-img" src="" alt="씬 이미지 원본">
+</div>
+
+<!-- ── 대본 프롬프트 관리 모달 ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="script-style-modal" onclick="if(event.target===this)closeScriptStyleManager()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">⚙ 대본 프롬프트 관리</div>
+      <button class="modal-close" onclick="closeScriptStyleManager()">✕</button>
+    </div>
+
+    <div id="script-style-manager-list"></div>
+
+    <div class="modal-divider"></div>
+
+    <div class="modal-section-title">새 대본 스타일 추가</div>
+    <div class="add-row">
+      <input type="text" id="new-ss-emoji" class="modal-input" placeholder="이모지" style="width:64px;text-align:center">
+      <input type="text" id="new-ss-name" class="modal-input" placeholder="스타일 이름" style="flex:1">
+    </div>
+    <textarea id="new-ss-prompt" class="modal-textarea" placeholder="대본 작성 지침 — 예: 유머러스하고 친근한 톤, 시청자에게 말하듯이, 비유와 예시를 많이 사용"></textarea>
+    <button class="btn btn-primary" style="width:auto;padding:9px 22px;font-size:13px" onclick="addScriptStyle()">추가</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, duration = 1500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// ── IndexedDB 이미지 저장소 (localStorage 용량 한계 우회) ──────────────────────
+const _imgDB = (() => {
+  let db = null;
+  const DB_NAME = 'yt-auto-images';
+  const STORE = 'previews';
+  function open() {
+    return new Promise((resolve, reject) => {
+      if (db) return resolve(db);
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      req.onsuccess = () => { db = req.result; resolve(db); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+  return {
+    async set(key, value) {
+      const d = await open();
+      return new Promise((resolve, reject) => {
+        const tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(value, key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    async get(key) {
+      const d = await open();
+      return new Promise((resolve, reject) => {
+        const tx = d.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    },
+    async del(key) {
+      const d = await open();
+      return new Promise((resolve, reject) => {
+        const tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+  };
+})();
+
+// ── 대본 모드 전환 ───────────────────────────────────────────────────────────
+let scriptMode = 'direct';
+let selectedLength = 'medium';
+let lastGeneratedScript = '';
+
+function switchScriptMode(mode) {
+  scriptMode = mode;
+  document.querySelectorAll('.script-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.mode === mode);
+  });
+  document.getElementById('script-direct-panel').classList.toggle('active', mode === 'direct');
+  document.getElementById('script-auto-panel').classList.toggle('active', mode === 'auto');
+}
+
+function selectLength(len) {
+  selectedLength = len;
+  document.querySelectorAll('.length-option').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.length === len);
+  });
+}
+
+async function generateScript() {
+  const topic = document.getElementById('auto-topic').value.trim();
+  if (!topic) return showError('주제 또는 키워드를 입력하세요.');
+  showError('');
+
+  const btn = document.getElementById('auto-generate-btn');
+  const loading = document.getElementById('script-loading');
+  const preview = document.getElementById('script-preview-wrap');
+
+  btn.disabled = true;
+  loading.classList.add('visible');
+  preview.classList.remove('visible');
+
+  try {
+    const res = await fetch('/api/generate-script', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, length: selectedLength, format: selectedFormat, scriptStylePrompt: selectedScriptStyle?.prompt || '' }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    lastGeneratedScript = data.script;
+    document.getElementById('script-preview-text').value = data.script;
+    preview.classList.add('visible');
+    suggestCharacters(data.script);
+  } catch (e) {
+    showError('대본 생성 오류: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    loading.classList.remove('visible');
+  }
+}
+
+function regenerateScript() { generateScript(); }
+
+async function confirmDirectScript() {
+  const script = document.getElementById('script-input').value.trim();
+  if (!script) return showError('대본을 입력하세요.');
+  showError('');
+  const btn = event.target;
+  btn.textContent = '⏳ 대본 분석 중...';
+  btn.disabled = true;
+  await suggestCharacters(script, true);
+  btn.textContent = '✅ 대본 확정';
+  btn.disabled = false;
+}
+
+function confirmScript() {
+  const edited = document.getElementById('script-preview-text').value.trim();
+  if (!edited) return;
+  document.getElementById('script-input').value = edited;
+  lastGeneratedScript = edited;
+  switchScriptMode('direct');
+  suggestCharacters(edited);
+}
+
+// ── 멀티 캐릭터 관리 ──────────────────────────────────────────────────────────
+function genCharId() { return 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6); }
+
+function renderCharacterList() {
+  const list = document.getElementById('char-list');
+  list.innerHTML = '';
+  characters.forEach((char, i) => {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.id = `char-card-${char.id}`;
+    const hasImg = !!char.data;
+    card.innerHTML = `
+      <div class="char-card-header">
+        <input type="text" class="char-name-input" value="${char.name}" placeholder="이름"
+          onchange="characters[${i}].name=this.value; updateSceneCharChecks()">
+        <input type="text" class="char-desc-input" value="${char.description}" placeholder="외모 설명"
+          onchange="characters[${i}].description=this.value">
+      </div>
+      <div class="char-card-body">
+        <div class="char-card-preview" id="char-preview-${char.id}">
+          ${hasImg ? `<img src="data:${char.mime};base64,${char.data}" alt="${char.name}" onclick="openCharModalSrc(this.src)">` : '없음'}
+        </div>
+        <div class="char-card-btns">
+          <button class="scene-btn" style="width:100%" onclick="generateSingleCharacter('${char.id}')">🎨 생성</button>
+          <button class="btn-danger" style="width:100%;text-align:center" onclick="removeCharacter('${char.id}')">삭제</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function addCharacterSlot() {
+  characters.push({ id: genCharId(), name: '', description: '', data: null, mime: 'image/png' });
+  renderCharacterList();
+}
+
+function removeCharacter(charId) {
+  characters = characters.filter(c => c.id !== charId);
+  // 모든 씬에서 제거
+  confirmedScenes.forEach(s => {
+    if (s.characterIds) s.characterIds = s.characterIds.filter(id => id !== charId);
+  });
+  renderCharacterList();
+  updateSceneCharChecks();
+}
+
+async function generateSingleCharacter(charId) {
+  const char = characters.find(c => c.id === charId);
+  if (!char) return;
+  const btn = document.querySelector(`#char-card-${charId} .scene-btn`);
+  const preview = document.getElementById(`char-preview-${charId}`);
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+  preview.innerHTML = '<span style="color:#ff8888">생성 중...</span>';
+
+  try {
+    const res = await fetch('/api/generate-character', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: `${char.name ? char.name + ': ' : ''}${char.description}`, stylePrompt: selectedStylePrompt }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    char.data = data.data;
+    char.mime = data.mimeType;
+    const imgSrc = `data:${data.mimeType};base64,${data.data}`;
+    preview.innerHTML = `<img src="${imgSrc}" alt="${char.name}" onclick="openCharModalSrc(this.src)">`;
+    btn.textContent = '🎨 재생성';
+  } catch (e) {
+    preview.innerHTML = `<span style="color:#ff4444;font-size:11px">실패: ${e.message.slice(0, 60)}</span>`;
+    btn.textContent = '🎨 생성';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── 대본 → 멀티 캐릭터 추천 ──────────────────────────────────────────────────
+async function suggestCharacters(script, force = false) {
+  if (!force && characters.length > 0) return;
+  console.log('[suggestCharacters] 대본 앞부분:', script.slice(0, 80));
+  try {
+    const res = await fetch('/api/suggest-characters', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ script: script.slice(0, 2000) }),
+    });
+    const data = await res.json();
+    console.log('[suggestCharacters] 응답:', data);
+    if (data.success && data.characters && data.characters.length > 0) {
+      characters = data.characters.map(c => ({
+        id: genCharId(),
+        name: c.name,
+        description: c.description,
+        data: null,
+        mime: 'image/png',
+      }));
+      renderCharacterList();
+    }
+  } catch (e) {
+    console.warn('캐릭터 추천 실패:', e.message);
+  }
+}
+
+// ── 캐릭터 원본 보기 모달 ──────────────────────────────────────────────────
+function openCharModalSrc(src) {
+  if (!src) return;
+  document.getElementById('char-modal-img').src = src;
+  document.getElementById('char-modal').classList.add('open');
+}
+function closeCharModal() {
+  document.getElementById('char-modal').classList.remove('open');
+}
+
+function updateSceneCharChecks() {
+  // 씬 카드가 있으면 캐릭터 체크박스 갱신
+  if (confirmedScenes.length > 0) renderScenes(confirmedScenes);
+}
+
+// ── 대본 스타일 데이터 ──────────────────────────────────────────────────────
+const DEFAULT_SCRIPT_STYLES = [
+  { id:'default',    name:'기본',       emoji:'📝', prompt:'' },
+  { id:'humorous',   name:'유머러스',   emoji:'😄', prompt:'유머러스하고 재미있는 톤으로 작성. 적절한 드립과 비유를 넣어 시청자가 웃으면서 볼 수 있게.' },
+  { id:'storytell',  name:'스토리텔링', emoji:'📖', prompt:'마치 이야기를 들려주듯이 작성. 기승전결 구조로, 감정적 몰입이 되도록 서사적으로.' },
+  { id:'info',       name:'정보전달',   emoji:'📊', prompt:'핵심 정보를 명확하고 간결하게 전달. 숫자, 팩트, 비교를 활용하여 신뢰감 있게.' },
+  { id:'casual',     name:'친근톡',     emoji:'💬', prompt:'친구에게 말하듯 편한 말투로 작성. ~하거든, ~잖아, ~인 거야 같은 구어체 적극 사용.' },
+  { id:'dramatic',   name:'극적몰입',   emoji:'🎭', prompt:'긴장감과 극적인 전개로 작성. 반전, 충격적 사실, 감정적 클라이맥스를 활용.' },
+];
+
+let scriptStyles = [];
+let selectedScriptStyle = null;
+
+function loadScriptStyles() {
+  try {
+    const saved = localStorage.getItem('yt-auto-script-styles');
+    scriptStyles = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_SCRIPT_STYLES));
+  } catch { scriptStyles = JSON.parse(JSON.stringify(DEFAULT_SCRIPT_STYLES)); }
+  if (!scriptStyles.length) scriptStyles = JSON.parse(JSON.stringify(DEFAULT_SCRIPT_STYLES));
+}
+
+function saveScriptStyles() {
+  localStorage.setItem('yt-auto-script-styles', JSON.stringify(scriptStyles));
+}
+
+function selectScriptStyle(style) {
+  selectedScriptStyle = style;
+  renderScriptStyleGrid();
+}
+
+function renderScriptStyleGrid() {
+  const grid = document.getElementById('script-style-grid');
+  grid.innerHTML = '';
+  scriptStyles.forEach(style => {
+    const isActive = selectedScriptStyle && selectedScriptStyle.id === style.id;
+    const chip = document.createElement('button');
+    chip.className = 'script-style-chip' + (isActive ? ' active' : '');
+    chip.textContent = `${style.emoji} ${style.name}`;
+    chip.addEventListener('click', () => selectScriptStyle(style));
+    grid.appendChild(chip);
+  });
+}
+
+// ── 대본 프롬프트 관리 모달 ──────────────────────────────────────────────────
+function openScriptStyleManager() {
+  renderScriptStyleManager();
+  document.getElementById('script-style-modal').classList.add('open');
+}
+
+function closeScriptStyleManager() {
+  document.getElementById('script-style-modal').classList.remove('open');
+}
+
+function renderScriptStyleManager() {
+  const list = document.getElementById('script-style-manager-list');
+  list.innerHTML = '';
+  scriptStyles.forEach((style, idx) => {
+    const item = document.createElement('div');
+    item.className = 'style-item';
+    item.id = `ssmgr-item-${idx}`;
+    item.innerHTML = `
+      <div class="style-item-header">
+        <span class="style-item-emoji">${style.emoji || '📝'}</span>
+        <span class="style-item-name">${style.name}</span>
+        <div class="style-item-btns">
+          <button class="btn-outline" style="padding:4px 12px;font-size:12px;border-radius:7px;cursor:pointer;background:transparent;border:1px solid #2a2a4a;color:#aaa"
+            onclick="toggleEditScriptStyle(${idx})">수정</button>
+          <button class="btn-danger" onclick="deleteScriptStyle(${idx})">삭제</button>
+        </div>
+      </div>
+      <div class="style-item-prompt" title="${style.prompt}">${style.prompt ? style.prompt.slice(0, 80) + (style.prompt.length > 80 ? '…' : '') : '(기본 프롬프트 사용)'}</div>
+      <div class="style-edit-form" id="ssedit-${idx}">
+        <div class="edit-row">
+          <input type="text" id="ssedit-emoji-${idx}" class="modal-input" value="${style.emoji || ''}" placeholder="이모지" style="width:64px;text-align:center">
+          <input type="text" id="ssedit-name-${idx}" class="modal-input" value="${style.name}" placeholder="스타일 이름" style="flex:1">
+        </div>
+        <textarea id="ssedit-prompt-${idx}" class="modal-textarea" style="margin-bottom:0">${style.prompt}</textarea>
+        <div class="edit-btns" style="margin-top:4px">
+          <button class="btn btn-primary" style="width:auto;padding:7px 16px;font-size:12px" onclick="saveScriptStyleEdit(${idx})">저장</button>
+          <button class="btn btn-outline" style="padding:7px 14px;font-size:12px" onclick="toggleEditScriptStyle(${idx})">취소</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function toggleEditScriptStyle(idx) {
+  const form = document.getElementById(`ssedit-${idx}`);
+  const item = document.getElementById(`ssmgr-item-${idx}`);
+  const isOpen = form.classList.toggle('open');
+  item.classList.toggle('editing', isOpen);
+}
+
+function saveScriptStyleEdit(idx) {
+  const emoji  = document.getElementById(`ssedit-emoji-${idx}`).value.trim() || '📝';
+  const name   = document.getElementById(`ssedit-name-${idx}`).value.trim();
+  const prompt = document.getElementById(`ssedit-prompt-${idx}`).value.trim();
+  if (!name) { alert('이름을 입력하세요.'); return; }
+  const wasSelected = selectedScriptStyle && selectedScriptStyle.id === scriptStyles[idx].id;
+  scriptStyles[idx] = { ...scriptStyles[idx], emoji, name, prompt };
+  saveScriptStyles();
+  if (wasSelected) selectScriptStyle(scriptStyles[idx]);
+  renderScriptStyleGrid();
+  renderScriptStyleManager();
+  showToast('✅ 대본 스타일 저장됨');
+}
+
+function deleteScriptStyle(idx) {
+  if (scriptStyles.length <= 1) { alert('최소 1개의 스타일이 필요합니다.'); return; }
+  if (!confirm(`"${scriptStyles[idx].name}" 대본 스타일을 삭제할까요?`)) return;
+  const removed = scriptStyles.splice(idx, 1)[0];
+  saveScriptStyles();
+  if (selectedScriptStyle && removed.id === selectedScriptStyle.id) selectScriptStyle(scriptStyles[0]);
+  renderScriptStyleGrid();
+  renderScriptStyleManager();
+}
+
+function addScriptStyle() {
+  const name   = document.getElementById('new-ss-name').value.trim();
+  const emoji  = document.getElementById('new-ss-emoji').value.trim() || '✨';
+  const prompt = document.getElementById('new-ss-prompt').value.trim();
+  if (!name) { alert('이름을 입력하세요.'); return; }
+  const newStyle = { id: 'ss_' + Date.now(), name, emoji, prompt };
+  scriptStyles.push(newStyle);
+  saveScriptStyles();
+  selectScriptStyle(newStyle);
+  renderScriptStyleGrid();
+  renderScriptStyleManager();
+  document.getElementById('new-ss-name').value = '';
+  document.getElementById('new-ss-emoji').value = '';
+  document.getElementById('new-ss-prompt').value = '';
+  showToast('✅ 새 대본 스타일 추가됨');
+}
+
+loadScriptStyles();
+selectScriptStyle(scriptStyles[0]);
+renderScriptStyleGrid();
+
+let selectedFormat      = 'landscape';
+let selectedStylePrompt = '';
+let selectedStyleName   = '';
+let characters = [];  // { id, name, description, data (base64|null), mime }
+let confirmedScenes = [];
+let currentJobId   = null;
+
+// ── 스타일 데이터 ──────────────────────────────────────────────────────────────
+const DEFAULT_STYLES = [
+  { id:'webtoon',    name:'웹툰',      emoji:'🎨', prompt:'Korean webtoon style, clean bold line art, vibrant saturated colors, manhwa illustration, digital art, high quality' },
+  { id:'anime',      name:'애니메이션', emoji:'⛩️', prompt:'anime illustration style, Japanese animation art, detailed artwork, vibrant colors, high quality anime' },
+  { id:'realistic',  name:'실사풍',    emoji:'📸', prompt:'photorealistic digital art, hyperrealistic, cinematic lighting, highly detailed, 8k quality' },
+  { id:'minimal',    name:'미니멀',    emoji:'◼️', prompt:'minimal flat design illustration, simple geometric shapes, pastel colors, clean modern vector art' },
+  { id:'3d',         name:'3D 렌더',   emoji:'💎', prompt:'3D rendered illustration, cinema 4D style, soft lighting, clean materials, professional 3D art' },
+  { id:'watercolor', name:'수채화',    emoji:'🖌️', prompt:'beautiful watercolor illustration, soft flowing colors, artistic brush strokes, hand-painted style' },
+];
+
+let styles = [];
+
+function loadStyles() {
+  try {
+    const saved = localStorage.getItem('yt-auto-styles');
+    styles = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_STYLES));
+  } catch { styles = JSON.parse(JSON.stringify(DEFAULT_STYLES)); }
+  if (!styles.length) styles = JSON.parse(JSON.stringify(DEFAULT_STYLES));
+}
+
+function saveStyles() {
+  // 이미지 데이터는 IndexedDB에 저장, localStorage에는 메타만
+  const lite = styles.map(s => {
+    const copy = { ...s };
+    delete copy.previewData;
+    delete copy.previewMime;
+    return copy;
+  });
+  localStorage.setItem('yt-auto-styles', JSON.stringify(lite));
+  // IndexedDB에 이미지 저장
+  styles.forEach(s => {
+    if (s.previewData) {
+      _imgDB.set('style_' + s.id, { data: s.previewData, mime: s.previewMime }).catch(() => {});
+    }
+  });
+}
+
+async function loadStyleImages() {
+  for (const s of styles) {
+    try {
+      const img = await _imgDB.get('style_' + s.id);
+      if (img) { s.previewData = img.data; s.previewMime = img.mime; }
+    } catch {}
+  }
+  renderStyleGrid();
+}
+
+function selectStyle(style) {
+  selectedStylePrompt = style.prompt;
+  selectedStyleName   = style.name;
+  const lbl = document.getElementById('char-style-label');
+  if (lbl) lbl.textContent = style.name;
+}
+
+// ── 메인 스타일 그리드 렌더링 ─────────────────────────────────────────────────
+function renderStyleGrid() {
+  const grid = document.getElementById('style-grid');
+  grid.innerHTML = '';
+  styles.forEach(style => {
+    const isActive = style.prompt === selectedStylePrompt;
+    const card = document.createElement('div');
+    card.className = 'style-card' + (isActive ? ' active' : '');
+    const thumbContent = style.previewData
+      ? `<img src="data:${style.previewMime || 'image/png'};base64,${style.previewData}" alt="${style.name}">`
+      : style.emoji || '🎨';
+    card.innerHTML = `
+      <div class="style-card-thumb">${thumbContent}</div>
+      <div class="style-card-info">
+        <div class="name">${style.name}</div>
+        <div class="desc" title="${style.prompt}">${style.prompt.slice(0, 28)}…</div>
+      </div>
+    `;
+    card.addEventListener('click', () => { selectStyle(style); renderStyleGrid(); });
+    grid.appendChild(card);
+  });
+}
+
+// ── 스타일 관리 모달 ──────────────────────────────────────────────────────────
+function openStyleManager() {
+  renderStyleManager();
+  document.getElementById('style-modal').classList.add('open');
+}
+
+function closeStyleManager() {
+  document.getElementById('style-modal').classList.remove('open');
+}
+
+// 수정 중 임시 이미지 저장용
+const _editStylePreviews = {};
+
+function attachStylePreview(idx, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const base64 = reader.result.split(',')[1];
+    const mime = file.type || 'image/png';
+    _editStylePreviews[idx] = { data: base64, mime };
+    const thumb = document.getElementById(`sedit-thumb-${idx}`);
+    thumb.innerHTML = `<img src="data:${mime};base64,${base64}">`;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function attachNewStylePreview(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const base64 = reader.result.split(',')[1];
+    const mime = file.type || 'image/png';
+    _newStylePreview = { data: base64, mime };
+    document.getElementById('new-style-thumb').innerHTML = `<img src="data:${mime};base64,${base64}">`;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+async function generateStylePreview(idx) {
+  const promptEl = document.getElementById(`sedit-prompt-${idx}`);
+  const prompt = promptEl ? promptEl.value.trim() : styles[idx]?.prompt;
+  if (!prompt) { alert('프롬프트를 입력하세요.'); return; }
+  const btn = document.getElementById(`sedit-thumb-btn-${idx}`);
+  const thumb = document.getElementById(`sedit-thumb-${idx}`);
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+  thumb.innerHTML = '<span style="color:#ff8888;font-size:10px">생성 중...</span>';
+  try {
+    const res = await fetch('/api/generate-style-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stylePrompt: prompt }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    _editStylePreviews[idx] = { data: data.data, mime: data.mimeType };
+    thumb.innerHTML = `<img src="data:${data.mimeType};base64,${data.data}">`;
+    btn.textContent = '🎨 재생성';
+  } catch (e) {
+    thumb.innerHTML = `<span style="color:#ff4444;font-size:9px">실패</span>`;
+    btn.textContent = '🎨 생성';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderStyleManager() {
+  const list = document.getElementById('style-manager-list');
+  list.innerHTML = '';
+  styles.forEach((style, idx) => {
+    const item = document.createElement('div');
+    item.className = 'style-item';
+    item.id = `smgr-item-${idx}`;
+    const headerThumb = style.previewData
+      ? `<img src="data:${style.previewMime || 'image/png'};base64,${style.previewData}" style="width:28px;height:28px;object-fit:cover;border-radius:4px">`
+      : `<span style="font-size:20px">${style.emoji || '🎨'}</span>`;
+    const editThumbHtml = style.previewData
+      ? `<img src="data:${style.previewMime || 'image/png'};base64,${style.previewData}">`
+      : (style.emoji || '🎨');
+    item.innerHTML = `
+      <div class="style-item-header">
+        <span class="style-item-emoji">${headerThumb}</span>
+        <span class="style-item-name">${style.name}</span>
+        <div class="style-item-btns">
+          <button class="btn-outline" style="padding:4px 12px;font-size:12px;border-radius:7px;cursor:pointer;background:transparent;border:1px solid #2a2a4a;color:#aaa"
+            onclick="toggleEditStyle(${idx})">수정</button>
+          <button class="btn-danger" onclick="deleteStyle(${idx})">삭제</button>
+        </div>
+      </div>
+      <div class="style-item-prompt" title="${style.prompt}">${style.prompt.slice(0, 80)}${style.prompt.length > 80 ? '…' : ''}</div>
+      <div class="style-edit-form" id="sedit-${idx}">
+        <div class="edit-row">
+          <input type="text" id="sedit-emoji-${idx}" class="modal-input" value="${style.emoji || ''}" placeholder="이모지" style="width:64px;text-align:center">
+          <input type="text" id="sedit-name-${idx}" class="modal-input" value="${style.name}" placeholder="스타일 이름" style="flex:1">
+        </div>
+        <textarea id="sedit-prompt-${idx}" class="modal-textarea" style="margin-bottom:0">${style.prompt}</textarea>
+        <div class="style-item-img-row">
+          <div class="style-item-thumb" id="sedit-thumb-${idx}">${editThumbHtml}</div>
+          <button class="scene-btn" id="sedit-thumb-btn-${idx}" onclick="generateStylePreview(${idx})">🎨 생성</button>
+          <button class="scene-btn" onclick="document.getElementById('sedit-file-${idx}').click()">📎 첨부</button>
+          <input type="file" id="sedit-file-${idx}" accept="image/*" style="display:none" onchange="attachStylePreview(${idx}, this)">
+        </div>
+        <div class="edit-btns" style="margin-top:8px">
+          <button class="btn btn-primary" style="width:auto;padding:7px 16px;font-size:12px" onclick="saveStyleEdit(${idx})">💾 저장</button>
+          <button class="btn btn-outline" style="padding:7px 14px;font-size:12px" onclick="toggleEditStyle(${idx})">취소</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function toggleEditStyle(idx) {
+  const form = document.getElementById(`sedit-${idx}`);
+  const item = document.getElementById(`smgr-item-${idx}`);
+  const isOpen = form.classList.toggle('open');
+  item.classList.toggle('editing', isOpen);
+  if (!isOpen) delete _editStylePreviews[idx]; // 취소 시 임시 이미지 삭제
+}
+
+function saveStyleEdit(idx) {
+  const emoji  = document.getElementById(`sedit-emoji-${idx}`).value.trim() || '🎨';
+  const name   = document.getElementById(`sedit-name-${idx}`).value.trim();
+  const prompt = document.getElementById(`sedit-prompt-${idx}`).value.trim();
+  if (!name || !prompt) { alert('이름과 프롬프트를 입력하세요.'); return; }
+  const wasSelected = styles[idx].prompt === selectedStylePrompt;
+  // 수정 중 생성/첨부한 이미지 반영
+  if (_editStylePreviews[idx]) {
+    styles[idx].previewData = _editStylePreviews[idx].data;
+    styles[idx].previewMime = _editStylePreviews[idx].mime;
+    delete _editStylePreviews[idx];
+  }
+  styles[idx] = { ...styles[idx], emoji, name, prompt };
+  saveStyles();
+  if (wasSelected) selectStyle(styles[idx]);
+  renderStyleGrid();
+  renderStyleManager();
+  showToast('✅ 스타일 저장됨');
+}
+
+function deleteStyle(idx) {
+  if (styles.length <= 1) { alert('최소 1개의 스타일이 필요합니다.'); return; }
+  if (!confirm(`"${styles[idx].name}" 스타일을 삭제할까요?`)) return;
+  const removed = styles.splice(idx, 1)[0];
+  _imgDB.del('style_' + removed.id).catch(() => {});
+  saveStyles();
+  if (removed.prompt === selectedStylePrompt) selectStyle(styles[0]);
+  renderStyleGrid();
+  renderStyleManager();
+}
+
+let _newStylePreview = null; // { data, mime }
+
+async function generateNewStylePreview() {
+  const prompt = document.getElementById('new-style-prompt').value.trim();
+  if (!prompt) { alert('먼저 프롬프트를 입력하세요.'); return; }
+  const btn = document.getElementById('new-style-gen-btn');
+  const thumb = document.getElementById('new-style-thumb');
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+  thumb.innerHTML = '<span style="color:#ff8888;font-size:10px">생성 중...</span>';
+  try {
+    const res = await fetch('/api/generate-style-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stylePrompt: prompt }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    _newStylePreview = { data: data.data, mime: data.mimeType };
+    thumb.innerHTML = `<img src="data:${data.mimeType};base64,${data.data}">`;
+    btn.textContent = '🎨 재생성';
+  } catch (e) {
+    thumb.innerHTML = `<span style="color:#ff4444;font-size:9px">실패</span>`;
+    btn.textContent = '🎨 미리보기 생성';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function addStyle() {
+  const name   = document.getElementById('new-style-name').value.trim();
+  const emoji  = document.getElementById('new-style-emoji').value.trim() || '✨';
+  const prompt = document.getElementById('new-style-prompt').value.trim();
+  if (!name || !prompt) { alert('이름과 프롬프트를 입력하세요.'); return; }
+  const newStyle = { id: 'custom_' + Date.now(), name, emoji, prompt };
+  if (_newStylePreview) {
+    newStyle.previewData = _newStylePreview.data;
+    newStyle.previewMime = _newStylePreview.mime;
+  }
+  styles.push(newStyle);
+  saveStyles();
+  selectStyle(newStyle);
+  renderStyleGrid();
+  renderStyleManager();
+  document.getElementById('new-style-name').value = '';
+  document.getElementById('new-style-emoji').value = '';
+  document.getElementById('new-style-prompt').value = '';
+  document.getElementById('new-style-thumb').innerHTML = '없음';
+  _newStylePreview = null;
+  showToast('✅ 새 스타일 추가됨');
+}
+
+// 초기화
+loadStyles();
+selectStyle(styles[0]);
+renderStyleGrid();
+loadStyleImages(); // IndexedDB에서 미리보기 이미지 비동기 로드
+
+// ── 포맷 선택 ─────────────────────────────────────────────────────────────────
+document.querySelectorAll('.format-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.format-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    selectedFormat = card.dataset.format;
+  });
+});
+
+// (generateCharacter removed — replaced by generateSingleCharacter for multi-character)
+
+// ── 씬 분할 ───────────────────────────────────────────────────────────────────
+async function splitScenes() {
+  const script = document.getElementById('script-input').value.trim();
+  if (!script) return showError('대본을 입력하세요.');
+  showError('');
+
+  const btn = event.target;
+  btn.textContent = '분석 중...';
+  btn.disabled = true;
+
+  try {
+    const characterNames = characters.filter(c => c.name).map(c => c.name);
+    const res = await fetch('/api/split-scenes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ script, characterNames: characterNames.length > 0 ? characterNames : undefined }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    // AI가 반환한 scene.characters 이름을 characterIds로 매핑
+    confirmedScenes = data.scenes.map(scene => {
+      if (scene.characters && Array.isArray(scene.characters)) {
+        const ids = scene.characters
+          .map(name => characters.find(c => c.name === name))
+          .filter(Boolean)
+          .map(c => c.id);
+        return { ...scene, characterIds: ids };
+      }
+      // 레거시 showCharacter 변환
+      if (characters.length > 0 && scene.showCharacter !== undefined) {
+        return { ...scene, characterIds: scene.showCharacter ? characters.map(c => c.id) : [] };
+      }
+      return scene;
+    });
+    renderScenes(confirmedScenes);
+    document.getElementById('create-btn').disabled = false;
+    suggestCharacters(script);
+
+  } catch (e) {
+    showError('씬 분석 오류: ' + e.message);
+  } finally {
+    btn.textContent = '🔍 씬 분석 & 미리보기';
+    btn.disabled = false;
+  }
+}
+
+function renderScenes(scenes) {
+  const list = document.getElementById('scene-list');
+  list.innerHTML = '';
+
+  // 기본값 설정
+  scenes.forEach(s => {
+    if (!s.characterIds) {
+      if (s.showCharacter !== undefined) {
+        s.characterIds = s.showCharacter ? characters.map(c => c.id) : [];
+      } else {
+        s.characterIds = [];
+      }
+    }
+  });
+
+  scenes.forEach((scene, i) => {
+    const div = document.createElement('div');
+    div.className = 'scene-card';
+
+    // 캐릭터 체크박스 HTML
+    let charChecksHtml = '';
+    if (characters.length > 0) {
+      const checks = characters.map(char => {
+        const isChecked = (scene.characterIds || []).includes(char.id);
+        return `<label class="scene-char-check">
+          <input type="checkbox" data-idx="${i}" data-charid="${char.id}" ${isChecked ? 'checked' : ''}>
+          <span class="char-check-name">${char.name || '이름없음'}</span>
+        </label>`;
+      }).join('');
+      charChecksHtml = `<div class="scene-char-checks">${checks}</div>`;
+    }
+
+    div.innerHTML = `
+      <div class="scene-num">${i + 1}</div>
+      <div class="scene-body">
+        <div class="scene-left">
+          <div class="scene-label">나레이션</div>
+          <textarea class="scene-narration" rows="3" data-idx="${i}">${scene.narration}</textarea>
+          <div class="scene-label" style="margin-top:8px">이미지 프롬프트</div>
+          <textarea class="scene-prompt-editable" rows="2" data-idx="${i}">${scene.imagePrompt}</textarea>
+          ${charChecksHtml}
+        </div>
+        <div class="scene-right">
+          <div class="scene-img-preview" id="img-preview-${i}">${scene._previewImageData ? `<img src="data:${scene._previewImageMime};base64,${scene._previewImageData}" alt="씬 ${i+1}">` : '미리보기 없음'}</div>
+          <div class="scene-audio-preview" id="audio-preview-${i}">${scene._previewAudioData ? `<audio controls src="data:${scene._previewAudioMime || 'audio/mpeg'};base64,${scene._previewAudioData}"></audio>` : '오디오 없음'}</div>
+          <div class="scene-btn-row">
+            <button class="scene-btn" id="img-btn-${i}" onclick="generateSceneImage(${i})">🎨 이미지</button>
+            <button class="scene-btn" id="audio-btn-${i}" onclick="generateSceneAudio(${i})">🎙 음성</button>
+          </div>
+        </div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  list.querySelectorAll('.scene-narration').forEach(ta => {
+    ta.addEventListener('input', () => {
+      confirmedScenes[Number(ta.dataset.idx)].narration = ta.value;
+    });
+  });
+
+  list.querySelectorAll('.scene-prompt-editable').forEach(ta => {
+    ta.addEventListener('input', () => {
+      confirmedScenes[Number(ta.dataset.idx)].imagePrompt = ta.value;
+    });
+  });
+
+  // 멀티 캐릭터 체크박스
+  list.querySelectorAll('.scene-char-checks input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const idx = Number(cb.dataset.idx);
+      const charId = cb.dataset.charid;
+      const scene = confirmedScenes[idx];
+      if (!scene.characterIds) scene.characterIds = [];
+      if (cb.checked) {
+        if (!scene.characterIds.includes(charId)) scene.characterIds.push(charId);
+      } else {
+        scene.characterIds = scene.characterIds.filter(id => id !== charId);
+      }
+    });
+  });
+
+  // 전체 미리 생성 버튼 표시
+  document.getElementById('generate-all-btn').style.display = scenes.length > 0 ? 'block' : 'none';
+}
+
+// ── 씬별 이미지 미리 생성 ─────────────────────────────────────────────────────
+async function generateSceneImage(idx) {
+  const scene = confirmedScenes[idx];
+  if (!scene) return;
+  const btn = document.getElementById(`img-btn-${idx}`);
+  const preview = document.getElementById(`img-preview-${idx}`);
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+  preview.innerHTML = '<span style="color:#ff8888">생성 중...</span>';
+
+  try {
+    const body = {
+      imagePrompt: scene.imagePrompt,
+      stylePrompt: selectedStylePrompt,
+      format: selectedFormat,
+    };
+
+    // 멀티 캐릭터 모드
+    if (characters.length > 0) {
+      const sceneCharIds = scene.characterIds || [];
+      body.sceneCharacters = sceneCharIds
+        .map(id => characters.find(c => c.id === id))
+        .filter(Boolean)
+        .map(c => ({ name: c.name, description: c.description, data: c.data, mime: c.mime }));
+    }
+
+    const res = await fetch('/api/generate-scene-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    scene._previewImageData = data.imageData;
+    scene._previewImageMime = data.imageMime;
+    const imgSrc = `data:${data.imageMime};base64,${data.imageData}`;
+    preview.innerHTML = `<img src="${imgSrc}" alt="씬 ${idx + 1}" style="cursor:pointer" title="클릭하면 원본 크기로 보기">`;
+    preview.querySelector('img').onclick = () => {
+      document.getElementById('scene-img-modal-img').src = imgSrc;
+      document.getElementById('scene-img-modal').classList.add('open');
+    };
+    btn.textContent = '🎨 이미지 재생성';
+  } catch (e) {
+    preview.innerHTML = `<span style="color:#ff4444;font-size:11px">실패: ${e.message}</span>`;
+    btn.textContent = '🎨 이미지 생성';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── 씬별 나레이션 미리 생성 ──────────────────────────────────────────────────
+async function generateSceneAudio(idx) {
+  const scene = confirmedScenes[idx];
+  if (!scene) return;
+  const btn = document.getElementById(`audio-btn-${idx}`);
+  const preview = document.getElementById(`audio-preview-${idx}`);
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+  preview.innerHTML = '<span style="color:#ff8888">생성 중...</span>';
+
+  try {
+    const res = await fetch('/api/generate-scene-audio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        narration: scene.narration,
+        voiceId: document.getElementById('voice-select').value,
+        speed: 1.1,
+      }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    scene._previewAudioData = data.audioData;
+    scene._previewAudioMime = data.audioMime;
+    preview.innerHTML = `<audio controls src="data:${data.audioMime};base64,${data.audioData}"></audio>`;
+    btn.textContent = '🎙 나레이션 재생성';
+  } catch (e) {
+    preview.innerHTML = `<span style="color:#ff4444;font-size:11px">실패: ${e.message}</span>`;
+    btn.textContent = '🎙 나레이션 생성';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── 전체 미리 생성 ───────────────────────────────────────────────────────────
+async function generateAllPreviews() {
+  const btn = document.getElementById('generate-all-btn');
+  btn.disabled = true;
+  const origText = btn.textContent;
+
+  for (let i = 0; i < confirmedScenes.length; i++) {
+    const scene = confirmedScenes[i];
+    btn.textContent = `⏳ 씬 ${i + 1}/${confirmedScenes.length} 생성 중...`;
+
+    if (!scene._previewImageData) {
+      await generateSceneImage(i);
+    }
+    if (!scene._previewAudioData) {
+      await generateSceneAudio(i);
+    }
+  }
+
+  btn.textContent = origText;
+  btn.disabled = false;
+}
+
+// ── 영상 생성 ─────────────────────────────────────────────────────────────────
+async function createVideo() {
+  if (!confirmedScenes.length) return showError('먼저 씬 분석을 해주세요.');
+  showError('');
+
+  document.getElementById('create-btn').disabled = true;
+  document.getElementById('progress-wrap').style.display = 'block';
+  document.getElementById('result-wrap').style.display = 'none';
+  document.getElementById('result-empty').style.display = 'block';
+
+  try {
+    const scenesWithPreviews = confirmedScenes.map(s => ({
+      narration: s.narration,
+      imagePrompt: s.imagePrompt,
+      showCharacter: s.showCharacter,
+      characterIds: s.characterIds || [],
+      previewImageData: s._previewImageData || null,
+      previewImageMime: s._previewImageMime || null,
+      previewAudioData: s._previewAudioData || null,
+    }));
+    const charsPayload = characters.map(c => ({
+      id: c.id, name: c.name, description: c.description,
+      data: c.data, mime: c.mime,
+    }));
+    const res = await fetch('/api/create-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scenes: scenesWithPreviews,
+        stylePrompt: selectedStylePrompt,
+        format: selectedFormat,
+        characters: charsPayload,
+        voiceId: document.getElementById('voice-select').value,
+        speed: 1.1,
+      }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    currentJobId = data.jobId;
+    pollJob(data.jobId);
+
+  } catch (e) {
+    showError('영상 생성 오류: ' + e.message);
+    document.getElementById('create-btn').disabled = false;
+  }
+}
+
+function pollJob(jobId) {
+  const interval = setInterval(async () => {
+    try {
+      const res = await fetch(`/api/job/${jobId}`);
+      const job = await res.json();
+
+      document.getElementById('progress-step').textContent = job.step || '처리 중...';
+      document.getElementById('progress-bar').style.width = (job.progress || 0) + '%';
+
+      if (job.status === 'done') {
+        clearInterval(interval);
+        showResult(jobId);
+        document.getElementById('create-btn').disabled = false;
+
+      } else if (job.status === 'error') {
+        clearInterval(interval);
+        showError('오류: ' + job.error);
+        document.getElementById('create-btn').disabled = false;
+        document.getElementById('progress-wrap').style.display = 'none';
+      }
+    } catch {}
+  }, 5000);
+}
+
+function showResult(jobId) {
+  document.getElementById('result-empty').style.display = 'none';
+  const wrap = document.getElementById('result-wrap');
+  const video = document.getElementById('result-video');
+  video.src = `/api/download/${jobId}`;
+  wrap.style.display = 'block';
+}
+
+function downloadVideo() {
+  if (!currentJobId) return;
+  const a = document.createElement('a');
+  a.href = `/api/download/${currentJobId}`;
+  a.download = `youtube-auto-${currentJobId}.mp4`;
+  a.click();
+}
+
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = msg;
+  box.style.display = msg ? 'block' : 'none';
+}
+</script>
+</body>
+</html>

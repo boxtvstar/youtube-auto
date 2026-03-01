@@ -1,0 +1,7 @@
+node_modules/
+.claude/
+.agents/
+docs/
+*.log
+/tmp/
+.DS_Store
